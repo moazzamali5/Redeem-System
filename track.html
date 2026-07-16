@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Your Redeem Code</title>
+    
+    <!-- Firebase SDK scripts marked as modules -->
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js"></script>
+
+    <style>
+         * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f5f7fb;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+            
+        }
+
+        .container {
+            text-align: center;
+            padding: 50px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.1);
+            position: relative;
+            z-index: 1;
+            
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: #383e5c;
+        }
+
+        .form-group {
+            margin: 20px 0;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1rem;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+
+        button {
+            background-color: #27ce72;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #1fa05a;
+        }
+
+        .error-message {
+            color: #ff4d4d;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+
+        .status-container {
+            display: none;
+            text-align: left;
+            margin-top: 30px;
+        }
+
+        .status-step {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .step-label {
+            margin-left: 15px;
+            font-size: 1.2rem;
+        }
+        .dot-filled{
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            border: 2px solid #27ce72 ;
+            position: relative;
+            background-color: #27ce72 ;
+        }
+
+        .dot {
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            border: 2px solid #27ce72;
+            position: relative;
+        }
+
+        .dot.green {
+            background-color: #27ce72;
+        }
+
+        .line {
+            position: absolute;
+            width: 2px;
+            background-color: #27ce72;
+            transition: height 0.3s ease;
+        }
+
+        /* Style for the SVG paths */
+        svg {
+            position: absolute;
+            width: 100%; /* Full viewport width */
+            height: 100%; /* Full viewport height */
+            top: 0;
+            left: 0;
+            pointer-events: none; /* Prevent interaction with SVG */
+        }
+
+        .path {
+            stroke: rgba(200, 200, 200, 0.2); /* Very light grey */
+            stroke-width: 4;
+            fill: none;
+        }
+
+        .green-path {
+    stroke: #27ce72;
+    stroke-width: 10;
+    fill: none;
+    stroke-dasharray: 100;  /* Length of the dash */
+    stroke-dashoffset: 500; /* Start with the path hidden */
+    animation: move 10s linear infinite; /* Animate path with one dash */
+    animation-fill-mode: forwards; /* Keeps path in its final state after animation */
+}
+
+@keyframes move {
+    0% {
+        stroke-dashoffset: 500; /* Start with path hidden */
+    }
+    50% {
+        stroke-dashoffset: 0; /* Path is fully drawn */
+    }
+    100% {
+        stroke-dashoffset: 500; /* Reset path to hidden */
+    }
+}
+
+.green-path:nth-child(1) {
+    animation-delay: 0s;
+}
+
+
+        .tick {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%); /* Center the tick */
+    width: 95%; /* Adjust the width of the tick */
+    height: 95%; /* Adjust the height of the tick */
+}
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Track Your Redeem Code</h1>
+        <div class="form-group">
+            <input type="text" id="redeem-code" placeholder="Enter your redeem code">
+        </div>
+        <button onclick="checkStatus()">Track Your Order</button>
+        <div class="error-message" id="errorMessage" style="display: none;">No record found for the corresponding redeem code kindly check it again.</div>
+
+        <!-- Status Steps -->
+        <div class="status-container" id="completed">
+            
+            <div class="status-step" >
+                <div class="dot-filled">
+                    <svg class="tick" viewBox="0 0 24 24">
+                        <path d="M20 6L9 17l-5-5" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="step-label initiated">Initiated</div>
+            </div>
+            <div class="status-step" >
+                <div class="dot-filled">
+                    <svg class="tick" viewBox="0 0 24 24">
+                        <path d="M20 6L9 17l-5-5" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="step-label processed">Processing</div>
+            </div>
+            <div class="status-step" id="completed">
+                <div class="dot-filled">
+                    <svg class="tick" viewBox="0 0 24 24">
+                        <path d="M20 6L9 17l-5-5" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="step-label active">Completed<br>(Your order has been delivered, check your mailbox, or <a href="https://drive.google.com/file/d/1JjR1KJMTz-elfRpZi5-FSEKDpIQUz2zt/view?usp=sharing">click here</a> to go to the activation guide)</div>
+                <div id="image-container" style="display: none; margin-top: 20px;"></div>
+            </div>
+        </div>
+       
+        <div class="status-container" id="initiated">
+            
+            <div class="status-step" id="initiated">
+                <div class="dot-filled">
+                    <svg class="tick" viewBox="0 0 24 24">
+                        <path d="M20 6L9 17l-5-5" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="step-label active">Initiated</div>
+            </div>
+            <div class="status-step" >
+                <div class="dot"></div>
+                <div class="step-label">Processing</div>
+            </div>
+            <div class="status-step">
+                <div class="dot"></div>
+                <div class="step-label">Completed</div>
+            </div>
+        </div>
+        
+        <div class="status-container" id="processing">
+            
+            <div class="status-step" >
+                <div class="dot-filled">
+                    <svg class="tick" viewBox="0 0 24 24">
+                        <path d="M20 6L9 17l-5-5" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="step-label initiated">Initiated</div>
+            </div>
+            <div class="status-step " id="processing">
+                <div class="dot-filled">
+                    <svg class="tick" viewBox="0 0 24 24">
+                        <path d="M20 6L9 17l-5-5" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="step-label active">Processing<br>(The Supply Team is now creating your account)</div>
+            </div>
+            <div class="status-step">
+                <div class="dot"></div>
+                <div class="step-label">Completed</div>
+            </div>
+        </div>
+    </div>
+    <svg>
+        <!-- Single smooth curved path -->
+        <path class="green-path" d="M500,0 C100,300 400,300 700,900" />
+        <path class="green-path" d="M0,0 C100,300 400,300 200,900" />
+        <path class="green-path" d="M700,0 C900,300 700,300 800,900" />
+        <path class="green-path" d="M1100,0 C1000,300 900,300 1100,900" />
+        <path class="green-path" d="M1200,0 C1400,300 1400,300 1100,900" />
+        <path class="green-path" d="M1500,0 C1300,300 1600,300 1600,900" />
+        <path class="green-path" d="M1600,0 C1800,300 1800,300 1700,900" />
+    </svg>
+    
+
+    <script type="module" src="./script.js"></script>
+</body>
+</html>
